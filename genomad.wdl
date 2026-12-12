@@ -3,7 +3,7 @@ workflow jgi_genomad {
     input {
         Boolean genomad_execute = true
         File input_fasta
-        String container
+        String container = "library.jgi.doe.gov:5050/dsi-public/img/imgap-genomad:1.0.0"
         Int len_cutoff = 2000
         String db_dir = "/refdata/genomad_db/"
         Int threads = 1
