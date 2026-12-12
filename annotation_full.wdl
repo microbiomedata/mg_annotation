@@ -75,8 +75,7 @@ workflow annotation {
         input:
         genomad_execute = genomad_execute,
         input_fasta = pathname,
-        db_dir = genomad_db_dir,
-        container = container
+        db_dir = genomad_db_dir
       }
   }
 
