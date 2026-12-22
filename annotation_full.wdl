@@ -124,9 +124,9 @@ workflow annotation {
        trna_archaeal_outs = s_annotate.trna_archaeal_out,
        rfam_gffs = s_annotate.rfam_gff,
        rfam_tbls = s_annotate.rfam_tbl,
-       virus_summary = jgi_genomad.virus_summary,
-       plasmid_summary = jgi_genomad.plasmid_summary,
-       aggregated_class = jgi_genomad.aggregated_class,
+       virus_summary = select_all(jgi_genomad.virus_summary),
+       plasmid_summary = select_all(jgi_genomad.plasmid_summary),
+       aggregated_class = select_all(jgi_genomad.aggregated_class),
        container=container
   }
   call make_info_file {
@@ -234,9 +234,9 @@ workflow annotation {
     File imgap_version = finish_ano.final_version
     File renamed_fasta = finish_ano.final_renamed_fasta
     File map_file = finish_ano.final_map_file
-    File virus_summary = finish_ano.final_virus_summary
-    File plasmid_summary = finish_ano.final_plasmid_summary
-    File aggregated_class = finish_ano.final_aggregated_class
+    File? virus_summary = finish_ano.final_virus_summary
+    File? plasmid_summary = finish_ano.final_plasmid_summary
+    File? aggregated_class = finish_ano.final_aggregated_class
   }
 
   parameter_meta {
@@ -450,9 +450,15 @@ task merge_outputs {
      cat ~{sep=" " crt_crisprs_s} > "~{prefix}_crt.crisprs"
      cat ~{sep=" " crt_gffs} > "~{prefix}_crt.gff"
      cat ~{sep=" " crt_outs} > "~{prefix}_crt.out"
-     cat ~{sep=" " virus_summary} > "~{prefix}_genomad_virus_summary.tsv"
-     cat ~{sep=" " plasmid_summary} > "~{prefix}_genomad_plasmid_summary.tsv"
-     cat ~{sep=" " aggregated_class} > "~{prefix}_genomad_aggregated_classification.tsv"
+     if [[ ~{length(virus_summary)} -gt 0 ]]; then
+       cat ~{sep=" " virus_summary} > "~{prefix}_genomad_virus_summary.tsv"
+     fi
+     if [[ ~{length(plasmid_summary)} -gt 0 ]]; then
+       cat ~{sep=" " plasmid_summary} > "~{prefix}_genomad_plasmid_summary.tsv"
+     fi
+     if [[ ~{length(aggregated_class)} -gt 0 ]]; then
+       cat ~{sep=" " aggregated_class} > "~{prefix}_genomad_aggregated_classification.tsv"
+     fi
 
  >>>
 
@@ -497,9 +503,9 @@ task merge_outputs {
     File product_names_tsv = "~{prefix}_product_names.tsv"
     File crt_crisprs = "~{prefix}_crt.crisprs"
     File crt_out = "~{prefix}_crt.out"
-    File virus_tsv = "~{prefix}_genomad_virus_summary.tsv"
-    File plasmid_tsv = "~{prefix}_genomad_plasmid_summary.tsv"
-    File agg_class_tsv = "~{prefix}_genomad_aggregated_classification.tsv"
+    File? virus_tsv = "~{prefix}_genomad_virus_summary.tsv"
+    File? plasmid_tsv = "~{prefix}_genomad_plasmid_summary.tsv"
+    File? agg_class_tsv = "~{prefix}_genomad_aggregated_classification.tsv"
   }
   runtime {
     memory: "2G"
@@ -686,9 +692,9 @@ task finish_ano {
        File crt_crisprs
        File map_file
        File renamed_fasta
-       File virus_summary 
-       File plasmid_summary 
-       File aggregated_class 
+       File? virus_summary 
+       File? plasmid_summary 
+       File? aggregated_class 
        String orig_prefix="scaffold"
        String sed="s/~{orig_prefix}_/~{proj}_/g"
     }
@@ -728,9 +734,15 @@ task finish_ano {
        ln ~{map_file} ~{prefix}_contig_names_mapping.tsv || ln -s ~{map_file} ~{prefix}_contig_names_mapping.tsv
        ln ~{renamed_fasta} ~{prefix}_contigs.fna || ln -s ~{renamed_fasta} ~{prefix}_contigs.fna
 
-       ln ~{virus_summary} ~{prefix}_genomad_virus_summary.tsv || ln -s ~{virus_summary} ~{prefix}_genomad_virus_summary.tsv
-       ln ~{plasmid_summary} ~{prefix}_genomad_plasmid_summary.tsv || ln -s ~{plasmid_summary} ~{prefix}_genomad_plasmid_summary.tsv
-       ln ~{aggregated_class} ~{prefix}_genomad_aggregated_classification.tsv || ln -s ~{aggregated_class} ~{prefix}_genomad_aggregated_classification.tsv
+       if [[ -n "~{virus_summary}" ]]; then
+         ln ~{virus_summary} ~{prefix}_genomad_virus_summary.tsv || ln -s ~{virus_summary} ~{prefix}_genomad_virus_summary.tsv
+       fi
+       if [[ -n "~{plasmid_summary}" ]]; then
+         ln ~{plasmid_summary} ~{prefix}_genomad_plasmid_summary.tsv || ln -s ~{plasmid_summary} ~{prefix}_genomad_plasmid_summary.tsv
+       fi
+       if [[ -n "~{aggregated_class}" ]]; then
+         ln ~{aggregated_class} ~{prefix}_genomad_aggregated_classification.tsv || ln -s ~{aggregated_class} ~{prefix}_genomad_aggregated_classification.tsv
+       fi
 
   >>>
 
@@ -766,9 +778,9 @@ task finish_ano {
         File final_map_file = "~{prefix}_contig_names_mapping.tsv"
         File final_tsv = "~{prefix}_stats.tsv"
         File final_json = "~{prefix}_stats.json"
-        File final_virus_summary = "~{prefix}_genomad_virus_summary.tsv"
-        File final_plasmid_summary = "~{prefix}_genomad_plasmid_summary.tsv"
-        File final_aggregated_class = "~{prefix}_genomad_aggregated_classification.tsv"
+        File? final_virus_summary = "~{prefix}_genomad_virus_summary.tsv"
+        File? final_plasmid_summary = "~{prefix}_genomad_plasmid_summary.tsv"
+        File? final_aggregated_class = "~{prefix}_genomad_aggregated_classification.tsv"
         File final_version = "~{prefix}_imgap.info"
  
     }
