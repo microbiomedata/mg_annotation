@@ -20,9 +20,9 @@ workflow jgi_genomad {
   }
 
   output {
-    File virus_summary = run_genomad.virus_summary
-    File plasmid_summary = run_genomad.plasmid_summary
-    File aggregated_class = run_genomad.aggregated_class
+    File? virus_summary = run_genomad.virus_summary
+    File? plasmid_summary = run_genomad.plasmid_summary
+    File? aggregated_class = run_genomad.aggregated_class
     File info = run_genomad.std_out
   }
 }
@@ -56,12 +56,28 @@ task run_genomad {
       shopt -s globstar 
       # file tree should be jgi_genomad/{execution_id}/call-run_genomad/execution/outputs.tsv 
       # if running just genomad.wdl, files end up in call-run_genomad/ instead of in execution/
-      mv ../../**/*.tsv . 
+      for f in ../../**/*.tsv; do
+        if [[ -f "$f" && ! "$f" -ef "./$(basename "$f")" ]]; then
+          mv "$f" .
+        fi
+      done
       
       # move and rename files output from genomad.sh script so that cromwell can find them
-      mv *classification.tsv ~{agg_class}
-      mv *plasmid_summary.tsv ~{plas_sum}
-      mv *virus_summary.tsv ~{vir_sum}
+      for f in *classification.tsv; do
+        if [[ -f "$f" && ! "$f" -ef "~{agg_class}" ]]; then
+          mv "$f" ~{agg_class}
+        fi
+      done
+      for f in *plasmid_summary.tsv; do
+        if [[ -f "$f" && ! "$f" -ef "~{plas_sum}" ]]; then
+          mv "$f" ~{plas_sum}
+        fi
+      done
+      for f in *virus_summary.tsv; do
+        if [[ -f "$f" && ! "$f" -ef "~{vir_sum}" ]]; then
+          mv "$f" ~{vir_sum}
+        fi
+      done
 
     else
       echo "skipping genomad"
@@ -79,9 +95,9 @@ task run_genomad {
   }
 
   output {
-    File aggregated_class = "~{agg_class}"
-    File plasmid_summary = " ~{plas_sum}"
-    File virus_summary = "~{vir_sum}"
+    File? aggregated_class = "~{agg_class}"
+    File? plasmid_summary = "~{plas_sum}"
+    File? virus_summary = "~{vir_sum}"
     File std_out = stdout()
   }
 }
